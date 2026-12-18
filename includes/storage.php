@@ -66,6 +66,29 @@ function storage_delete(string $relative): void
     if ($path !== null) {
         @chmod($path, 0666);                                          // needed on Windows, where read-only files cannot be deleted
         @unlink($path);
-        @rmdir(dirname($path));                                       // removes the folder only if it is now empty
+        $root = realpath(STORAGE_ROOT);
+        for ($dir = dirname($path); $root !== false && ($real = realpath($dir)) !== false && $real !== $root && str_starts_with($real, $root) && @rmdir($dir); $dir = dirname($dir)) {
+            // removes each folder only while it is empty, never the storage root
+        }
     }
+}
+
+/**
+ * Put a file that already exists on disk (an uploaded scan) into private storage. The destination must be new (never overwritten)
+ * and is made read-only. $isUpload = true moves a real browser upload; false copies (used by tests).
+ * Returns ['sha256' => ..., 'size' => ...].
+ */
+function storage_store_file(string $sourcePath, string $relative, bool $isUpload): array
+{
+    if ($relative === '' || !preg_match('#^[A-Za-z0-9._/-]+$#', $relative) || str_contains($relative, '..') || str_starts_with($relative, '/')) {
+        throw new RuleViolation('The file location is not valid.');
+    }
+    $full = STORAGE_ROOT . '/' . $relative;
+    $dir = dirname($full);
+    if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) { throw new RuleViolation('The storage folder could not be created. Please contact the administrator.'); }
+    if (file_exists($full)) { throw new RuleViolation('A file with that storage name already exists. Please try again.'); }
+    $ok = $isUpload ? @move_uploaded_file($sourcePath, $full) : @copy($sourcePath, $full);
+    if (!$ok) { throw new RuleViolation('The file could not be saved. Please try again or contact the administrator.'); }
+    @chmod($full, 0444);
+    return ['sha256' => hash_file('sha256', $full), 'size' => (int)filesize($full)];
 }

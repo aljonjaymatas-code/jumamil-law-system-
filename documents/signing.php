@@ -45,7 +45,8 @@ $signatories = document_signatories_list($pdo, $id);
 $parties = request_parties($pdo, (int)$doc['request_id']);
 $editBlock = document_signatory_edit_block_reason($status, $doc['request_status']);
 $signBlock = document_signing_block_reason($status, $doc['request_status']);
-$canConfirm = is_attorney($user) && $signBlock === null;
+$canConfirm = can($user, 'document.confirm_signing') && $signBlock === null;
+$canList = can($user, 'document.signatories');
 $requiredCount = count(array_filter($signatories, fn($s) => (int)$s['is_required'] === 1));
 $requiredSigned = count(array_filter($signatories, fn($s) => (int)$s['is_required'] === 1 && $s['actual_signed_date']));
 
@@ -63,7 +64,8 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="alert alert--neutral"><strong>How signing works.</strong> 1) The Managing Attorney approves a version. 2) It is printed. 3) Each person signs the paper in <strong>wet ink</strong>. 4) The Managing Attorney records the real signing date for each signatory here. When every <em>required</em> signatory is confirmed, the document becomes <strong>Signed (executed)</strong>.</div>
 <?php if ($signBlock !== null): ?><div class="alert alert--info"><?= icon('lock') ?> <?= e($signBlock) ?></div>
-<?php elseif (!is_attorney($user)): ?><div class="alert alert--info">Only the Managing Attorney confirms that a document was signed. You can still list the signatories.</div><?php endif; ?>
+<?php elseif (!is_attorney($user)): ?><div class="alert alert--info">Only the Managing Attorney confirms that a document was signed.</div><?php endif; ?>
+<?php if (!$canList): ?><div class="alert alert--info">Only Office Staff list the signatories. You can confirm signing here.</div><?php endif; ?>
 
 <div class="grid grid--main-side">
   <div class="panel">
@@ -89,7 +91,7 @@ require __DIR__ . '/../includes/header.php';
                 <button class="btn btn--sm btn--primary" type="submit">Confirm signed</button>
               </form>
             <?php endif; ?>
-            <?php if (!$signed && $editBlock === null): ?>
+            <?php if (!$signed && $editBlock === null && $canList): ?>
               <form method="post" action="<?= e(url('documents/signing.php?id=' . $id)) ?>" class="mt-2" onsubmit="return confirm('Remove this signatory?');">
                 <?= csrf_field() ?><input type="hidden" name="action" value="remove"><input type="hidden" name="signatory_id" value="<?= (int)$s['document_signatory_id'] ?>">
                 <button class="btn btn--sm btn--danger-outline" type="submit">Remove</button>
@@ -103,7 +105,7 @@ require __DIR__ . '/../includes/header.php';
   </div>
 
   <div class="stack">
-    <?php if ($editBlock === null): ?>
+    <?php if ($editBlock === null && $canList): ?>
     <form class="panel p-3" method="post" action="<?= e(url('documents/signing.php?id=' . $id)) ?>">
       <?= csrf_field() ?><input type="hidden" name="action" value="add">
       <h2 class="heading-sm mb-3">Add a signatory</h2>

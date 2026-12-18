@@ -15,23 +15,34 @@ require __DIR__ . '/../includes/header.php';
 <div class="page-header">
   <div>
     <h1 class="page-title">Dashboard</h1>
-    <p class="page-subtitle">Signed in as <?= e($user['full_name']) ?> · figures below are read live from the database.</p>
+    <p class="page-subtitle">Signed in as <?= e($user['full_name']) ?> ·
+      <?= is_attorney($user) ? 'you review documents, confirm signing and verify archive details. Clients and requests are view-only for you.' : 'you process clients, requests, documents and the archive. Figures are read live from the database.' ?></p>
   </div>
 </div>
 
+<?php
+if (is_attorney($user)) {
+    $cards = [
+        ['Awaiting your review', $stats['awaiting_review'], $stats['revision_required'] . ' sent back for revision', 'hourglass', 'amber', null],
+        ['Awaiting signing confirmation', $stats['awaiting_signing'], 'printed, waiting for wet-ink signatures', 'file', 'violet', url('documents/?status=awaiting_wet_ink_signature')],
+        ['Open requests', $stats['open_requests'], $stats['completed_requests'] . ' completed · view the list', 'folder', 'blue', url('requests/')],
+        ['Clients', $stats['clients'], 'on file · view the list', 'users', 'green', url('clients/')],
+    ];
+} else {
+    $cards = [
+        ['Open requests', $stats['open_requests'], $stats['completed_requests'] . ' completed · open the list', 'folder', 'blue', url('requests/')],
+        ['Documents in progress', $stats['documents_active'], $stats['drafts'] . ' drafts', 'file', 'violet', null],
+        ['Awaiting attorney review', $stats['awaiting_review'], $stats['revision_required'] . ' sent back for revision', 'hourglass', 'amber', null],
+        ['Clients', $stats['clients'], 'on file · open the list', 'users', 'green', url('clients/')],
+    ];
+}
+?>
 <div class="grid grid--stats mb-4">
-  <div><a class="stat" href="<?= e(url('requests/')) ?>">
-    <div class="stat__label">Open requests <span class="stat__icon stat__icon--blue"><?= icon('folder') ?></span></div>
-    <span class="stat__value"><?= $stats['open_requests'] ?></span><span class="stat__note"><?= $stats['completed_requests'] ?> completed · open the list</span></a></div>
-  <div><div class="stat">
-    <div class="stat__label">Documents in progress <span class="stat__icon stat__icon--violet"><?= icon('file') ?></span></div>
-    <span class="stat__value"><?= $stats['documents_active'] ?></span><span class="stat__note"><?= $stats['drafts'] ?> drafts</span></div></div>
-  <div><div class="stat">
-    <div class="stat__label"><?= is_attorney($user) ? 'Awaiting your review' : 'Awaiting attorney review' ?> <span class="stat__icon stat__icon--amber"><?= icon('hourglass') ?></span></div>
-    <span class="stat__value"><?= $stats['awaiting_review'] ?></span><span class="stat__note"><?= $stats['revision_required'] ?> sent back for revision</span></div></div>
-  <div><a class="stat" href="<?= e(url('clients/')) ?>">
-    <div class="stat__label">Clients <span class="stat__icon stat__icon--green"><?= icon('users') ?></span></div>
-    <span class="stat__value"><?= $stats['clients'] ?></span><span class="stat__note">on file · open the list</span></a></div>
+  <?php foreach ($cards as [$label, $value, $note, $iconName, $color, $href]): ?>
+  <div><<?= $href ? 'a href="' . e($href) . '"' : 'div' ?> class="stat">
+    <div class="stat__label"><?= e($label) ?> <span class="stat__icon stat__icon--<?= e($color) ?>"><?= icon($iconName) ?></span></div>
+    <span class="stat__value"><?= (int)$value ?></span><span class="stat__note"><?= e($note) ?></span></<?= $href ? 'a' : 'div' ?>></div>
+  <?php endforeach; ?>
 </div>
 
 <div class="grid grid--dashboard">

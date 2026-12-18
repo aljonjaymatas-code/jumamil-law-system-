@@ -23,7 +23,7 @@ require __DIR__ . '/../includes/header.php';
   </div>
   <div class="flex gap-2">
     <a class="btn btn--secondary" href="<?= e(url('clients/')) ?>">Back to list</a>
-    <a class="btn btn--primary" href="<?= e(url('clients/form.php?id=' . (int)$client['client_id'])) ?>"><?= icon('pencil') ?> Edit</a>
+    <?php if (can($user, 'client.manage')): ?><a class="btn btn--primary" href="<?= e(url('clients/form.php?id=' . (int)$client['client_id'])) ?>"><?= icon('pencil') ?> Edit</a><?php endif; ?>
   </div>
 </div>
 <div class="grid grid--side-main">

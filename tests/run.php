@@ -9,6 +9,7 @@ require_once __DIR__ . '/../dashboard/functions.php';
 require_once __DIR__ . '/../clients/functions.php';
 require_once __DIR__ . '/../requests/functions.php';
 require_once __DIR__ . '/../documents/functions.php';
+require_once __DIR__ . '/../archive/functions.php';
 require_once __DIR__ . '/../includes/components.php';
 require_once __DIR__ . '/../clients/picker.php';
 require_once __DIR__ . '/framework.php';

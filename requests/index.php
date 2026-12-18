@@ -34,7 +34,7 @@ $to = min($result['total'], $result['page'] * $result['per_page']);
     <h1 class="page-title">Requests</h1>
     <p class="page-subtitle"><?= (int)$result['total'] ?> <?= e($statusLabel) ?>. Cancelled requests are hidden from the active list but can be found with the filter.</p>
   </div>
-  <a class="btn btn--primary" href="<?= e(url('requests/form.php')) ?>"><?= icon('plus') ?> New request</a>
+  <?php if (can($user, 'request.manage')): ?><a class="btn btn--primary" href="<?= e(url('requests/form.php')) ?>"><?= icon('plus') ?> New request</a><?php endif; ?>
 </div>
 
 <form class="panel p-3 mb-3" method="get" action="<?= e(url('requests/')) ?>">
@@ -77,7 +77,7 @@ $to = min($result['total'], $result['page'] * $result['per_page']);
 
 <div class="panel">
   <?php if (!$result['rows']): ?>
-    <div class="panel__empty"><?= $filtered ? 'No requests match your search. <a href="' . e(url('requests/')) . '">Clear the filters</a>.' : 'There are no open requests. <a href="' . e(url('requests/form.php')) . '">Open a new request</a>.' ?></div>
+    <div class="panel__empty"><?= $filtered ? 'No requests match your search. <a href="' . e(url('requests/')) . '">Clear the filters</a>.' : 'There are no open requests.' . (can($user, 'request.manage') ? ' <a href="' . e(url('requests/form.php')) . '">Open a new request</a>.' : '') ?></div>
   <?php else: ?>
   <div class="table-wrap"><table class="table table--hover">
     <thead><tr><th>#</th><th>Type</th><th>Client(s)</th><th>Date</th><th class="text-center">Docs</th><th>Status</th><th class="text-right">Actions</th></tr></thead>

@@ -1,7 +1,7 @@
 # Jumamil Law System
 
 PHP 8.3 + MySQL/MariaDB (XAMPP). Plain PHP files, PDO, and our own component-based CSS. No Composer and no CSS framework.
-Finished so far: sign-in and roles, Clients, Requests, Documents (drafts), Submit and review (versions). Next: Module 6 (print, sign, register).
+Finished so far: sign-in and roles, Clients, Requests, Documents (drafts), Submit and review (versions), Print, sign and register, Scans and archive. Next: Module 8 (templates) and Module 9 (accounts and audit history).
 
 ## 1. Install or upgrade
 
@@ -12,6 +12,9 @@ Finished so far: sign-in and roles, Clients, Requests, Documents (drafts), Submi
 4. Your database is untouched; no import is needed.
 5. Open <http://localhost/jumamil-law-system/> and sign in. When everything works you can delete the `-old` folder.
 
+## Roles
+Office Staff process the work; the Managing Attorney views everything and makes the decisions (review, confirm signing, verify archive details). See `docs/ROLES.md`. All the rules are in `includes/permissions.php`.
+
 ## 2. Folder structure (one folder per module)
 ```
 jumamil-law-system/
@@ -19,7 +22,7 @@ jumamil-law-system/
 ├─ coming_soon.php         "not built yet" page for placeholder menu items
 ├─ config/config.php       database and app settings
 ├─ includes/               code shared by every module
-│   ├─ db.php  helpers.php  auth.php  nav.php  storage.php
+│   ├─ db.php  helpers.php  auth.php  permissions.php  nav.php  storage.php
 │   ├─ header.php  footer.php        the page layout
 │   ├─ components.php                pagination, field errors, "not found" page
 │   └─ icons.php                     the icon set: <?= icon('pencil') ?>
@@ -29,8 +32,11 @@ jumamil-law-system/
 │                          functions.php (ALL client database functions)  picker.php (client search box)
 ├─ requests/               index.php  form.php  view.php  action.php
 │                          functions.php (ALL request database functions)
+├─ archive/                index.php (tabs)  upload.php  scan.php  file.php (shows a scan)  link.php  view.php  metadata.php  replace.php  action.php
+│                          functions.php (ALL scan and archive database functions)
 ├─ documents/              index.php  form.php  view.php  edit.php  action.php
 │                          review.php  version.php  (Module 5)
+│                          print.php  signing.php  registration.php  (Module 6)
 │                          functions.php (ALL document database functions)  sanitize.php (text cleaner)
 ├─ assets/
 │   ├─ css/                app.css + base/ layout/ components/   (see section 3)
@@ -77,8 +83,10 @@ To add a new component: create `components/mything.css` and add one `@import` li
 | `documents.php`, `document_form.php`, `document_view.php`, `document_edit.php`, `document_action.php` | `documents/`, `documents/form.php`, `documents/view.php`, `documents/edit.php`, `documents/action.php` |
 | `tests/run.php` | `tests/run.php` (same) |
 
-## 5. Run the tests
-Open <http://localhost/jumamil-law-system/tests/run.php>. Expected: **138 of 138 passed**. (Anything the tests create is rolled back.)
+## 5. Run the tests and click-through checks
+New to testing? Read `docs/HOW_TO_TEST.md` first: it explains the checklists, your REQ/DOC numbers, who to sign in as, a map of every page address, and how to check the database in phpMyAdmin.
+
+Open <http://localhost/jumamil-law-system/tests/run.php>. Expected: **195 of 195 passed**. (Anything the tests create is rolled back.)
 
 ## 6. Sample accounts (development only)
 Password for all: `DevPass#2026`. `attorney.dev` (Managing Attorney), `staff1.dev` and `staff2.dev` (Office Staff), `former.dev` (inactive).

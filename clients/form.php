@@ -4,6 +4,7 @@ require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/../includes/components.php';
 start_session();
 $user = require_login();
+require_permission($user, 'client.manage');
 $pdo = db();
 
 // No ?id  = adding a new client.   ?id=5 = editing client 5.
@@ -35,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             try {
                 if ($editing) {
-                    client_update($pdo, $id, $check['data']);
+                    client_update($pdo, $id, $check['data'], (int)$user['user_id']);
                     $savedId = $id;
                     flash('success', 'Client “' . $check['data']['full_name'] . '” was updated.');
                 } else {

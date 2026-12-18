@@ -165,6 +165,7 @@ function template_starting_content(PDO $pdo, int $templateVersionId): string
 
 function document_create(PDO $pdo, int $requestId, int $templateId, string $title, int $completionRequired, int $userId): int
 {
+    assert_can($pdo, $userId, 'document.manage');
     return in_transaction($pdo, function () use ($pdo, $requestId, $templateId, $title, $completionRequired, $userId) {
         request_lock_open($pdo, $requestId);
         $template = null;
@@ -189,6 +190,7 @@ function document_create(PDO $pdo, int $requestId, int $templateId, string $titl
  */
 function document_save_draft(PDO $pdo, int $id, string $html, ?string $loadedAt, bool $force, int $userId): string
 {
+    assert_can($pdo, $userId, 'document.manage');
     return in_transaction($pdo, function () use ($pdo, $id, $html, $loadedAt, $force, $userId) {
         $stmt = $pdo->prepare('SELECT d.document_status, d.working_saved_at, r.request_status
                                  FROM request_documents d JOIN requests r ON r.request_id = d.request_id
@@ -211,6 +213,7 @@ function document_save_draft(PDO $pdo, int $id, string $html, ?string $loadedAt,
 /** Cancel one document. Signed documents cannot be cancelled. The reason is optional (A17a). */
 function document_cancel(PDO $pdo, int $id, ?string $reason, int $userId): void
 {
+    assert_can($pdo, $userId, 'document.manage');
     in_transaction($pdo, function () use ($pdo, $id, $reason, $userId) {
         $stmt = $pdo->prepare('SELECT d.document_status, d.request_id, d.document_title, r.request_status
                                  FROM request_documents d JOIN requests r ON r.request_id = d.request_id
@@ -343,6 +346,7 @@ function version_content(array $version): string
  */
 function document_submit(PDO $pdo, int $id, ?string $note, int $userId): int
 {
+    assert_can($pdo, $userId, 'document.manage');
     return in_transaction($pdo, function () use ($pdo, $id, $note, $userId) {
         $stmt = $pdo->prepare('SELECT d.document_status, d.working_content, r.request_status
                                  FROM request_documents d JOIN requests r ON r.request_id = d.request_id
@@ -391,7 +395,7 @@ function document_submit(PDO $pdo, int $id, ?string $note, int $userId): int
 function document_review(PDO $pdo, int $docId, int $versionId, string $decision, ?string $comments, array $reviewer): void
 {
     in_transaction($pdo, function () use ($pdo, $docId, $versionId, $decision, $comments, $reviewer) {
-        if (($reviewer['role_name'] ?? '') !== ROLE_ATTORNEY) { throw new RuleViolation('Only the Managing Attorney can review documents.'); }
+        if (!can($reviewer, 'document.review')) { throw new RuleViolation('Only the Managing Attorney can review documents.'); }
         $reviewerId = (int)$reviewer['user_id'];
         $stmt = $pdo->prepare('SELECT d.document_status, d.request_id, r.request_status
                                  FROM request_documents d JOIN requests r ON r.request_id = d.request_id
@@ -489,6 +493,7 @@ function document_print_version(PDO $pdo, int $docId): ?array
 /** Step 1 of printing: record the attempt. The text is read (and checksum-verified) first, so a damaged file can never be printed. */
 function document_print_attempt(PDO $pdo, int $docId, int $userId): int
 {
+    assert_can($pdo, $userId, 'document.print');
     return in_transaction($pdo, function () use ($pdo, $docId, $userId) {
         $stmt = $pdo->prepare('SELECT d.document_status, r.request_status FROM request_documents d JOIN requests r ON r.request_id = d.request_id WHERE d.request_document_id = ? FOR UPDATE');
         $stmt->execute([$docId]);
@@ -512,6 +517,7 @@ function document_print_attempt(PDO $pdo, int $docId, int $userId): int
  */
 function document_print_outcome(PDO $pdo, int $docId, string $outcome, ?string $note, int $userId): void
 {
+    assert_can($pdo, $userId, 'document.print');
     in_transaction($pdo, function () use ($pdo, $docId, $outcome, $note, $userId) {
         $stmt = $pdo->prepare('SELECT d.document_status, r.request_status FROM request_documents d JOIN requests r ON r.request_id = d.request_id WHERE d.request_document_id = ? FOR UPDATE');
         $stmt->execute([$docId]);
@@ -576,6 +582,7 @@ function document_signatories_list(PDO $pdo, int $docId): array
 
 function document_signatory_add(PDO $pdo, int $docId, int $requestClientId, string $name, ?string $capacity, string $isRequired, int $userId): void
 {
+    assert_can($pdo, $userId, 'document.signatories');
     in_transaction($pdo, function () use ($pdo, $docId, $requestClientId, $name, $capacity, $isRequired, $userId) {
         $stmt = $pdo->prepare('SELECT d.document_status, d.request_id, r.request_status FROM request_documents d JOIN requests r ON r.request_id = d.request_id WHERE d.request_document_id = ? FOR UPDATE');
         $stmt->execute([$docId]);
@@ -607,6 +614,7 @@ function document_signatory_add(PDO $pdo, int $docId, int $requestClientId, stri
 
 function document_signatory_remove(PDO $pdo, int $docId, int $signatoryId, int $userId): void
 {
+    assert_can($pdo, $userId, 'document.signatories');
     in_transaction($pdo, function () use ($pdo, $docId, $signatoryId, $userId) {
         $stmt = $pdo->prepare('SELECT d.document_status, r.request_status FROM request_documents d JOIN requests r ON r.request_id = d.request_id WHERE d.request_document_id = ? FOR UPDATE');
         $stmt->execute([$docId]);
@@ -632,7 +640,7 @@ function document_signatory_remove(PDO $pdo, int $docId, int $signatoryId, int $
 function document_signing_confirm(PDO $pdo, int $docId, int $signatoryId, string $date, array $attorney): void
 {
     in_transaction($pdo, function () use ($pdo, $docId, $signatoryId, $date, $attorney) {
-        if (($attorney['role_name'] ?? '') !== ROLE_ATTORNEY) { throw new RuleViolation('Only the Managing Attorney can confirm that a document was signed.'); }
+        if (!can($attorney, 'document.confirm_signing')) { throw new RuleViolation('Only the Managing Attorney can confirm that a document was signed.'); }
         $uid = (int)$attorney['user_id'];
         $stmt = $pdo->prepare('SELECT d.document_status, r.request_status FROM request_documents d JOIN requests r ON r.request_id = d.request_id WHERE d.request_document_id = ? FOR UPDATE');
         $stmt->execute([$docId]);
@@ -720,6 +728,7 @@ function registration_duplicates(PDO $pdo, array $data, int $excludeDocId): arra
 
 function document_registration_save(PDO $pdo, int $docId, array $data, int $userId): void
 {
+    assert_can($pdo, $userId, 'registration.manage');
     in_transaction($pdo, function () use ($pdo, $docId, $data, $userId) {
         $stmt = $pdo->prepare('SELECT d.document_status, r.request_status FROM request_documents d JOIN requests r ON r.request_id = d.request_id WHERE d.request_document_id = ? FOR UPDATE');
         $stmt->execute([$docId]);
@@ -739,6 +748,7 @@ function document_registration_save(PDO $pdo, int $docId, array $data, int $user
 /** Correct an existing registration. The reason is required; the values before and after are kept forever. */
 function document_registration_correct(PDO $pdo, int $docId, array $data, string $reason, ?string $instruction, int $userId): void
 {
+    assert_can($pdo, $userId, 'registration.manage');
     in_transaction($pdo, function () use ($pdo, $docId, $data, $reason, $instruction, $userId) {
         $stmt = $pdo->prepare('SELECT d.document_status, r.request_status FROM request_documents d JOIN requests r ON r.request_id = d.request_id WHERE d.request_document_id = ? FOR UPDATE');
         $stmt->execute([$docId]);

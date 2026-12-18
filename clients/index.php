@@ -25,7 +25,7 @@ $to   = min($result['total'], $result['page'] * $result['per_page']);
     <h1 class="page-title">Clients</h1>
     <p class="page-subtitle"><?= (int)$result['total'] ?> <?= $searching ? 'matching' : 'on file' ?>. Clients do not have accounts; these are office records.</p>
   </div>
-  <a class="btn btn--primary" href="<?= e(url('clients/form.php')) ?>"><?= icon('plus') ?> Add client</a>
+  <?php if (can($user, 'client.manage')): ?><a class="btn btn--primary" href="<?= e(url('clients/form.php')) ?>"><?= icon('plus') ?> Add client</a><?php endif; ?>
 </div>
 
 <form class="panel p-3 mb-3" method="get" action="<?= e(url('clients/')) ?>">
@@ -61,7 +61,7 @@ $to   = min($result['total'], $result['page'] * $result['per_page']);
   <?php if (!$result['rows']): ?>
     <div class="panel__empty">
       <?php if ($searching): ?>No clients match your search. <a href="<?= e(url('clients/')) ?>">Clear the search</a>.
-      <?php else: ?>There are no clients yet. <a href="<?= e(url('clients/form.php')) ?>">Add the first client</a>.<?php endif; ?>
+      <?php else: ?>There are no clients yet.<?= can($user, 'client.manage') ? ' <a href="' . e(url('clients/form.php')) . '">Add the first client</a>.' : '' ?><?php endif; ?>
     </div>
   <?php else: ?>
   <div class="table-wrap">
@@ -77,7 +77,7 @@ $to   = min($result['total'], $result['page'] * $result['per_page']);
           <td class="nowrap"><?= e(fmt_date(substr($c['created_at'], 0, 10))) ?></td>
           <td class="text-right nowrap">
             <a class="btn btn--sm btn--secondary" href="<?= e(url('clients/view.php?id=' . (int)$c['client_id'])) ?>">View</a>
-            <a class="btn btn--sm btn--secondary" href="<?= e(url('clients/form.php?id=' . (int)$c['client_id'])) ?>">Edit</a>
+            <?php if (can($user, 'client.manage')): ?><a class="btn btn--sm btn--secondary" href="<?= e(url('clients/form.php?id=' . (int)$c['client_id'])) ?>">Edit</a><?php endif; ?>
           </td>
         </tr>
       <?php endforeach; ?>

@@ -5,6 +5,7 @@ require_once __DIR__ . '/../includes/components.php';
 require_once __DIR__ . '/../clients/picker.php';
 start_session();
 $user = require_login();
+require_permission($user, 'request.manage');
 $pdo = db();
 
 $editing = isset($_GET['id']);

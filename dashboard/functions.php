@@ -11,6 +11,7 @@ function dashboard_stats(PDO $pdo): array
         'completed_requests' => $one("SELECT COUNT(*) FROM requests WHERE request_status = 'completed'"),
         'clients'            => $one('SELECT COUNT(*) FROM clients'),
         'documents_active'   => $one("SELECT COUNT(*) FROM request_documents WHERE document_status NOT IN ('signed_executed','cancelled')"),
+        'awaiting_signing'   => $one("SELECT COUNT(*) FROM request_documents WHERE document_status = 'awaiting_wet_ink_signature'"),
         'awaiting_review'    => $one("SELECT COUNT(*) FROM request_documents WHERE document_status IN ('submitted_for_review','under_review','resubmitted')"),
         'revision_required'  => $one("SELECT COUNT(*) FROM request_documents WHERE document_status = 'revision_required'"),
         'drafts'             => $one("SELECT COUNT(*) FROM request_documents WHERE document_status = 'draft'"),
@@ -24,9 +25,11 @@ function dashboard_attention_documents(PDO $pdo, string $role, int $limit = 6): 
         ? array_merge(AWAITING_REVIEW_STATUSES, ['awaiting_wet_ink_signature'])      // review it, or confirm its wet-ink signing
         : ['revision_required', 'draft', 'approved_for_printing'];                  // finish it, fix it, or print it
     $marks = implode(',', array_fill(0, count($statuses), '?'));
+    $needsArchive = $role === ROLE_ATTORNEY ? '' : " OR (d.document_status = 'signed_executed' AND NOT EXISTS (
+                        SELECT 1 FROM archived_documents a WHERE a.request_document_id = d.request_document_id AND a.archive_status = 'active'))";   // staff: signed but not archived yet
     $sql = "SELECT d.request_document_id, d.request_id, d.document_title, d.document_status, d.updated_at, dt.type_name
               FROM request_documents d JOIN document_types dt ON dt.document_type_id = d.document_type_id
-             WHERE d.document_status IN ($marks)
+             WHERE d.document_status IN ($marks)$needsArchive
              ORDER BY d.updated_at DESC, d.request_document_id DESC
              LIMIT " . (int)$limit;
     $stmt = $pdo->prepare($sql);

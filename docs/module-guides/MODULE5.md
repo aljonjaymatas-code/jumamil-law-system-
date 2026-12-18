@@ -1,3 +1,5 @@
+> **Role update (applies to this guide):** only **Office Staff** (`staff1.dev`) can add, edit, submit, cancel, print, list signatories, record registration and archive. The **Managing Attorney** (`attorney.dev`) has **view-only** access to clients and requests, and decides: review, confirm signing, verify archive details. Where a step below says the Attorney "can do the same", read it as "can only look". See `docs/ROLES.md`.
+
 # Module 5 — Submit and review
 
 ## 1. Install the update
@@ -30,8 +32,9 @@ Use `staff1.dev` (Office Staff) and `attorney.dev` (Managing Attorney). A second
 - [ ] Edit the text, save, then submit: it becomes the next version number.
 - [ ] A document with no text cannot be submitted.
 
-**Own submission rule**
-- [ ] As the Attorney, add a document to a request, write something and submit it. The page says you submitted it yourself and offers no Review button. Opening its review page shows the same message and no decision buttons.
+**The Attorney cannot submit (changed)**
+- [ ] Sign in as the Attorney. Open `jumamil-law-system/documents/view.php?id=DOC` of any document: there is **no** Edit, Submit or Cancel button. Typing `jumamil-law-system/documents/form.php?request_id=REQ` or `.../documents/edit.php?id=DOC` shows **Access denied**.
+- [ ] Why: a version the Attorney submitted could never be approved by anyone else.
 
 **Exact copies**
 - [ ] On any document, "View exact copy" opens the version page: a green "Exact copy ... checksum verified" notice, the text, the file size and checksum, and its reviews.
@@ -48,11 +51,11 @@ Use `staff1.dev` (Office Staff) and `attorney.dev` (Managing Attorney). A second
 ## 5. Provisional rules (not yet decided by the owner or Attorney)
 Tell me if any should work differently.
 1. There is **no separate "under review" step**: a submitted document goes straight from "Submitted for review" (or "Resubmitted") to a decision (question A15).
-2. Only the **Managing Attorney** can review, and **never a version they submitted themselves**. Because there is one Attorney, a document the Attorney submits cannot be approved by anyone yet. The office must decide what happens in that case.
+2. Only the **Managing Attorney** can review, and **never a version they submitted themselves**. Since the Attorney can no longer submit documents, this can only matter for old test data; such a document can only be cancelled.
 3. Only the **latest** version can be reviewed, and each version gets **one** decision.
 4. A revision request needs **comments**; an approval's comments are optional.
 5. A document **cannot be resubmitted unchanged**: the text must differ from the previous version.
-6. Both Office Staff and the Attorney can submit a document.
+6. Only Office Staff submit documents.
 7. The optional **note to the reviewer** is kept in the document's history (the database has no separate field for it).
 8. An approved document is **locked**. Changes after approval are not possible yet.
 9. Cancelling a document that was submitted or approved is still allowed; its versions and reviews are kept.

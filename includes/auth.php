@@ -2,6 +2,7 @@
 /** Login, session and role checks. */
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/permissions.php';
 
 // Used only to keep login timing similar when the username does not exist.
 const DUMMY_PASSWORD_HASH = '$2y$10$8VjHUvu9l7Xbbvc4LZdFKe1KE3sxKEv5elVS4whx0MFEHOyP6yeE6';

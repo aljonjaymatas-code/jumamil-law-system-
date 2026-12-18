@@ -66,7 +66,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="grid grid--main-side">
   <div class="stack">
-    <?php if ($block === null): ?>
+    <?php if ($block === null && can($user, 'registration.manage')): ?>
     <form id="reg-form" class="panel p-4" method="post" action="<?= e(url('documents/registration.php?id=' . $id)) ?>" novalidate>
       <?= csrf_field() ?>
       <h2 class="heading-md mb-3"><?= $registration ? 'Correct registration' : 'Record registration' ?></h2>

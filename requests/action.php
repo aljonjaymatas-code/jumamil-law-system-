@@ -4,6 +4,7 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/functions.php';
 start_session();
 $user = require_login();
+require_permission($user, 'request.manage');
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { redirect('requests/'); }
 require_csrf();
 

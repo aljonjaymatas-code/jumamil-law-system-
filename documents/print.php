@@ -6,12 +6,14 @@ require_once __DIR__ . '/../includes/components.php';
 start_session();
 $user = require_login();
 $pdo = db();
+$canPrint = can($user, 'document.print');
 
 $id = ctype_digit((string)($_GET['id'] ?? '')) ? (int)$_GET['id'] : 0;
 $doc = $id > 0 ? document_find($pdo, $id) : null;
 if (!$doc) { render_not_found('Document', 'documents/', 'Back to documents', 'documents'); }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_permission($user, 'document.print');
     require_csrf();
     try {
         if (($_POST['action'] ?? '') === 'attempt') {
@@ -68,7 +70,8 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
   </div>
   <div class="stack no-print">
-    <?php if ($block === null && $problem === ''): ?>
+    <?php if (!$canPrint): ?><div class="alert alert--info"><?= icon('lock') ?> Only Office Staff print documents. You can see the approved text and the print records.</div><?php endif; ?>
+    <?php if ($block === null && $problem === '' && $canPrint): ?>
     <div class="panel p-3">
       <h2 class="heading-sm mb-3">Printing steps</h2>
       <ol class="small stack" style="list-style:decimal;padding-left:1.2rem">

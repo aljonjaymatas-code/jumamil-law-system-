@@ -93,10 +93,10 @@ test(DI, 'a template in an unsupported file format is refused with a clear messa
 test(DI, 'saving a draft stores clean text and records who and when', function () {
     sandboxed(function (PDO $pdo) {
         $id = document_create($pdo, new_request($pdo), 1, 'Clean test', 1, TEST_USER);
-        $clean = document_save_draft($pdo, $id, '<p onclick="x()">Hi <script>alert(1)</script><b>there</b></p>', document_find($pdo, $id)['working_saved_at'], false, 1);
+        $clean = document_save_draft($pdo, $id, '<p onclick="x()">Hi <script>alert(1)</script><b>there</b></p>', document_find($pdo, $id)['working_saved_at'], false, 3);
         expect_same('<p>Hi <b>there</b></p>', $clean);
         $d = document_find($pdo, $id);
-        expect_same('<p>Hi <b>there</b></p>', $d['working_content']); expect_same(1, (int)$d['working_saved_by']);
+        expect_same('<p>Hi <b>there</b></p>', $d['working_content']); expect_same(3, (int)$d['working_saved_by']);
     });
 });
 test(DI, 'two people editing: a stale save is refused, a fresh one is accepted', function () {

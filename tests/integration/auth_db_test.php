@@ -59,7 +59,13 @@ test(INTEG, 'attorney sees documents to review; staff see drafts and revisions (
         $atty = $titles(dashboard_attention_documents($pdo, ROLE_ATTORNEY, 500));
         $staff = $titles(dashboard_attention_documents($pdo, ROLE_STAFF, 500));
         expect_true(in_array('ZZ waiting', $atty, true) && !in_array('ZZ draft', $atty, true) && !in_array('ZZ revise', $atty, true) && !in_array('ZZ done', $atty, true), 'attorney list');
-        expect_true(in_array('ZZ draft', $staff, true) && in_array('ZZ revise', $staff, true) && !in_array('ZZ waiting', $staff, true) && !in_array('ZZ done', $staff, true), 'staff list');
+        expect_true(in_array('ZZ draft', $staff, true) && in_array('ZZ revise', $staff, true) && !in_array('ZZ waiting', $staff, true), 'staff list');
+        expect_true(in_array('ZZ done', $staff, true), 'a signed document with no archive still needs work from staff');
+        expect_true(!in_array('ZZ done', $atty, true), 'the Attorney is not asked to archive');
+        $pdo->exec("INSERT INTO archived_documents (scanned_file_id, request_document_id, page_start, page_end, archive_status, created_by)
+                    SELECT 1, request_document_id, 1, 1, 'active', 2 FROM request_documents WHERE document_title = 'ZZ done'");
+        $staff = array_column(dashboard_attention_documents($pdo, ROLE_STAFF, 500), 'document_title');
+        expect_true(!in_array('ZZ done', $staff, true), 'once archived it leaves the list');
     } finally { $pdo->rollBack(); }
 });
 test(INTEG, 'recent requests include client names from the database', function () {

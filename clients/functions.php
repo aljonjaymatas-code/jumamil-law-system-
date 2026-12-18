@@ -1,6 +1,7 @@
 <?php
 /** Everything the Clients module needs from the database (functions only; pages are index.php, form.php, view.php, api.php). */
 require_once __DIR__ . '/../includes/helpers.php';
+require_once __DIR__ . '/../includes/permissions.php';
 
 const CLIENTS_PER_PAGE = 10;
 const CLIENT_NAME_MAX = 200;
@@ -125,13 +126,15 @@ function client_validate(array $input): array
 
 function client_create(PDO $pdo, array $data, int $userId): int
 {
+    assert_can($pdo, $userId, 'client.manage');
     $stmt = $pdo->prepare('INSERT INTO clients (full_name, contact_number, address, created_by) VALUES (?, ?, ?, ?)');
     $stmt->execute([$data['full_name'], $data['contact_number'], $data['address'], $userId]);
     return (int)$pdo->lastInsertId();
 }
 
-function client_update(PDO $pdo, int $id, array $data): void
+function client_update(PDO $pdo, int $id, array $data, int $userId): void
 {
+    assert_can($pdo, $userId, 'client.manage');
     $stmt = $pdo->prepare('UPDATE clients SET full_name = ?, contact_number = ?, address = ? WHERE client_id = ?');
     $stmt->execute([$data['full_name'], $data['contact_number'], $data['address'], $id]);
 }

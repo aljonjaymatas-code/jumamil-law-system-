@@ -4,6 +4,7 @@ require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/../includes/components.php';
 start_session();
 $user = require_login();
+require_permission($user, 'document.manage');
 $pdo = db();
 
 $id = ctype_digit((string)($_GET['id'] ?? '')) ? (int)$_GET['id'] : 0;

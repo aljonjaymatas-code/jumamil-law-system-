@@ -14,6 +14,7 @@ $parties   = request_parties($pdo, $id);
 $documents = request_documents_list($pdo, $id);
 $history   = request_history($pdo, $id);
 $isOpen    = $request['request_status'] === 'open';
+$canEdit   = $isOpen && can($user, 'request.manage');      // staff only: the Attorney sees the request read-only
 $blockers  = $isOpen ? request_completion_blockers($pdo, $id) : [];
 $cancelReason = '';
 foreach ($history as $h) { if ($h['to_status'] === 'cancelled') { $cancelReason = (string)$h['reason']; } }
@@ -30,7 +31,7 @@ require __DIR__ . '/../includes/header.php';
   </div>
   <div class="flex wrap gap-2">
     <a class="btn btn--secondary" href="<?= e(url('requests/')) ?>">Back to list</a>
-    <?php if ($isOpen): ?>
+    <?php if ($canEdit): ?>
       <a class="btn btn--secondary" href="<?= e(url('requests/form.php?id=' . $id)) ?>"><?= icon('pencil') ?> Edit details</a>
       <button class="btn btn--primary" type="button" data-modal-open="completeModal"><?= icon('check-circle') ?> Complete</button>
       <button class="btn btn--danger-outline" type="button" data-modal-open="cancelModal"><?= icon('x-circle') ?> Cancel request</button>
@@ -49,12 +50,12 @@ require __DIR__ . '/../includes/header.php';
     <div class="panel mb-3">
       <div class="panel__head"><h2>Clients</h2><small><?= count($parties) ?> on this request</small></div>
       <div class="table-wrap"><table class="table">
-        <thead><tr><th>Client</th><th>Contact</th><th>Role</th><?php if ($isOpen): ?><th class="text-right">Actions</th><?php endif; ?></tr></thead><tbody>
+        <thead><tr><th>Client</th><th>Contact</th><th>Role</th><?php if ($canEdit): ?><th class="text-right">Actions</th><?php endif; ?></tr></thead><tbody>
         <?php foreach ($parties as $p): ?>
           <tr>
             <td><a class="semibold" href="<?= e(url('clients/view.php?id=' . (int)$p['client_id'])) ?>"><?= e($p['full_name']) ?></a></td>
             <td><?= e($p['contact_number'] ?? '—') ?></td>
-            <?php if ($isOpen): ?>
+            <?php if ($canEdit): ?>
               <td>
                 <form class="flex gap-1" method="post" action="<?= e(url('requests/action.php')) ?>">
                   <?= csrf_field() ?><input type="hidden" name="action" value="update_role"><input type="hidden" name="request_id" value="<?= $id ?>"><input type="hidden" name="request_client_id" value="<?= (int)$p['request_client_id'] ?>">
@@ -72,7 +73,7 @@ require __DIR__ . '/../includes/header.php';
           </tr>
         <?php endforeach; ?>
         </tbody></table></div>
-      <?php if ($isOpen): ?>
+      <?php if ($canEdit): ?>
       <form class="panel__foot" method="post" action="<?= e(url('requests/action.php')) ?>">
         <?= csrf_field() ?><input type="hidden" name="action" value="add_party"><input type="hidden" name="request_id" value="<?= $id ?>">
         <label class="label label--small">Add another client</label>
@@ -85,9 +86,9 @@ require __DIR__ . '/../includes/header.php';
     <div class="panel">
       <div class="panel__head"><h2>Documents</h2>
         <span class="flex items-center gap-3"><small><?= count($documents) ?> in this request</small>
-        <?php if ($isOpen): ?><a class="btn btn--sm btn--primary" href="<?= e(url('documents/form.php?request_id=' . $id)) ?>"><?= icon('plus') ?> Add document</a><?php endif; ?></span></div>
+        <?php if ($isOpen && can($user, 'document.manage')): ?><a class="btn btn--sm btn--primary" href="<?= e(url('documents/form.php?request_id=' . $id)) ?>"><?= icon('plus') ?> Add document</a><?php endif; ?></span></div>
       <?php if (!$documents): ?>
-        <div class="panel__empty">No documents yet. A request can start without documents<?= $isOpen ? '; use “Add document” when you are ready' : '' ?>.</div>
+        <div class="panel__empty">No documents yet. A request can start without documents<?= $isOpen && can($user, 'document.manage') ? '; use “Add document” when you are ready' : '' ?>.</div>
       <?php else: ?>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>#</th><th>Title</th><th>Type</th><th>Required</th><th>Status</th></tr></thead><tbody>
@@ -127,7 +128,7 @@ require __DIR__ . '/../includes/header.php';
   </div>
 </div>
 
-<?php if ($isOpen): ?>
+<?php if ($canEdit): ?>
 <div class="modal" id="completeModal" role="dialog" aria-modal="true" aria-labelledby="completeTitle" aria-hidden="true"><form class="modal__dialog" method="post" action="<?= e(url('requests/action.php')) ?>">
   <?= csrf_field() ?><input type="hidden" name="action" value="complete"><input type="hidden" name="request_id" value="<?= $id ?>">
   <div class="modal__header"><h2 class="modal__title heading-md" id="completeTitle">Complete request #<?= $id ?></h2><button type="button" class="modal__close" data-modal-close aria-label="Close">&times;</button></div>

@@ -81,18 +81,34 @@ test(VI, 'submitting twice, an empty document, a closed request: refused, and no
         expect_same(0, count(vfiles($pdo, $long)), 'no file for a refused submit');
     });
 });
-test(VI, 'if the database step fails after the file is written, the file is removed and nothing is saved', function () {
-    sandboxed_versions(function (PDO $pdo) {
+/** A test-only connection that throws when a statement contains $failOn (to simulate the database failing at one step). */
+class FailingPdo extends PDO
+{
+    public string $failOn = '';
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        if ($this->failOn !== '' && str_contains($query, $this->failOn)) { throw new PDOException('simulated database failure'); }
+        return parent::prepare($query, $options);
+    }
+}
+test(VI, 'if the database fails after the file is written, the file is removed and nothing is saved', function () {
+    $pdo = new FailingPdo('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=' . DB_CHARSET, DB_USER, DB_PASS,
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false]);
+    $pdo->exec("SET time_zone = '+00:00'");
+    $pdo->beginTransaction();
+    try {
         $id = draft_doc($pdo);
-        $before = $pdo->query('SELECT COUNT(*) FROM document_versions')->fetchColumn();
+        $before = (int)$pdo->query('SELECT COUNT(*) FROM version_files')->fetchColumn();
+        $pdo->failOn = 'INSERT INTO version_files';              // the file is written first, then this step "fails"
         $failed = false;
-        try { document_submit($pdo, $id, null, 999999); } catch (PDOException $e) { $failed = true; }   // user 999999 does not exist: foreign key fails
-        expect_true($failed, 'database must refuse');
-        expect_same((int)$before, (int)$pdo->query('SELECT COUNT(*) FROM document_versions')->fetchColumn());
+        try { document_submit($pdo, $id, null, TEST_USER); } catch (PDOException $e) { $failed = true; }
+        $pdo->failOn = '';
+        expect_true($failed, 'the failure must reach the caller');
         $dir = STORAGE_ROOT . "/versions/doc-$id";
         expect_true(!is_dir($dir) || count(glob($dir . '/*')) === 0, 'no leftover file in ' . $dir);
+        expect_same($before, (int)$pdo->query('SELECT COUNT(*) FROM version_files')->fetchColumn());
         expect_same('draft', document_find($pdo, $id)['document_status']);
-    });
+    } finally { if ($pdo->inTransaction()) { $pdo->rollBack(); } }
 });
 test(VI, 'approving: review row, status, history and log; a second decision on the same version is refused', function () {
     sandboxed_versions(function (PDO $pdo) {
@@ -118,8 +134,13 @@ test(VI, 'review rules: attorney only, never your own submission, comments requi
         expect_true(str_contains(violation(fn() => document_review($pdo, $id, $vid, 'maybe', 'x', ATTORNEY)), 'Choose'), 'unknown decision');
         expect_same('submitted_for_review', document_find($pdo, $id)['document_status'], 'nothing changed');
         expect_same(0, count(document_reviews_list($pdo, $id)));
-        // the Attorney's own submission cannot be reviewed by the Attorney
-        $own = draft_doc($pdo); document_submit($pdo, $own, null, 1);
+        // the Attorney cannot submit at all any more (Office Staff process documents; the Attorney decides)
+        $own = draft_doc($pdo);
+        expect_true(str_contains(violation(fn() => document_submit($pdo, $own, null, 1)), 'Only Office Staff'), 'the Attorney cannot submit');
+        expect_same(0, count(document_versions_list($pdo, $own)), 'nothing was saved');
+        // second line of defence: even an old version that the Attorney submitted can never be reviewed by the Attorney
+        document_submit($pdo, $own, null, TEST_USER);
+        $pdo->exec("UPDATE document_versions SET created_by = 1 WHERE request_document_id = $own");
         $ownV = (int)document_versions_list($pdo, $own)[0]['version_id'];
         expect_true(str_contains(violation(fn() => document_review($pdo, $own, $ownV, 'approved', null, ATTORNEY)), 'yourself'));
     });

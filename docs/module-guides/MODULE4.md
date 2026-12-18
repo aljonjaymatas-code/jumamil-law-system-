@@ -1,3 +1,5 @@
+> **Role update (applies to this guide):** only **Office Staff** (`staff1.dev`) can add, edit, submit, cancel, print, list signatories, record registration and archive. The **Managing Attorney** (`attorney.dev`) has **view-only** access to clients and requests, and decides: review, confirm signing, verify archive details. Where a step below says the Attorney "can do the same", read it as "can only look". See `docs/ROLES.md`.
+
 > **Note:** this guide was written before the folder restructure. Page addresses have changed (see the table in ../../README.md). The checklist steps are otherwise still valid.
 
 # Module 4 — Documents

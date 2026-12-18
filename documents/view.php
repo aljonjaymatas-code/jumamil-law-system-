@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/../includes/components.php';
+require_once __DIR__ . '/../archive/functions.php';
 start_session();
 $user = require_login();
 $pdo = db();
@@ -16,6 +17,7 @@ $latest   = $versions[0] ?? null;
 $prints   = document_prints_list($pdo, $id);
 $signatories = document_signatories_list($pdo, $id);
 $registration = document_registration_find($pdo, $id);
+$archives = archives_for_document($pdo, $id);
 $status   = $doc['document_status'];
 
 $editBlock   = document_edit_block_reason($status, $doc['request_status']);
@@ -54,10 +56,10 @@ require __DIR__ . '/../includes/header.php';
   </div>
   <div class="page-header__actions">
     <a class="btn btn--secondary" href="<?= e(url('requests/view.php?id=' . (int)$doc['request_id'])) ?>">Back to request</a>
-    <?php if ($editBlock === null): ?><a class="btn btn--secondary" href="<?= e(url('documents/edit.php?id=' . $id)) ?>"><?= icon('pencil') ?> Edit draft</a><?php endif; ?>
-    <?php if ($submitBlock === null): ?><button class="btn btn--primary" type="button" data-modal-open="submitModal"><?= icon('check-circle') ?> Submit for review</button><?php endif; ?>
+    <?php if ($editBlock === null && can($user, 'document.manage')): ?><a class="btn btn--secondary" href="<?= e(url('documents/edit.php?id=' . $id)) ?>"><?= icon('pencil') ?> Edit draft</a><?php endif; ?>
+    <?php if ($submitBlock === null && can($user, 'document.manage')): ?><button class="btn btn--primary" type="button" data-modal-open="submitModal"><?= icon('check-circle') ?> Submit for review</button><?php endif; ?>
     <?php if ($canReview): ?><a class="btn btn--primary" href="<?= e(url('documents/review.php?id=' . $id)) ?>"><?= icon('check-circle') ?> Review</a><?php endif; ?>
-    <?php if ($cancelBlock === null): ?><button class="btn btn--danger-outline" type="button" data-modal-open="cancelDocModal"><?= icon('x-circle') ?> Cancel document</button><?php endif; ?>
+    <?php if ($cancelBlock === null && can($user, 'document.manage')): ?><button class="btn btn--danger-outline" type="button" data-modal-open="cancelDocModal"><?= icon('x-circle') ?> Cancel document</button><?php endif; ?>
   </div>
 </div>
 
@@ -77,7 +79,7 @@ require __DIR__ . '/../includes/header.php';
 <?php elseif ($status === 'awaiting_wet_ink_signature'): ?>
   <div class="alert alert--info"><strong>Printed and waiting for wet-ink signatures.</strong> The Managing Attorney confirms each signature on the <a href="<?= e(url('documents/signing.php?id=' . $id)) ?>">signing page</a>. Printing is not signing.</div>
 <?php elseif ($status === 'signed_executed'): ?>
-  <div class="alert alert--success"><strong>Signed (executed).</strong> <?= $registration ? 'The notarial registration is recorded.' : 'Next: record the notarial registration from the physical Notarial Register.' ?></div>
+  <div class="alert alert--success"><strong>Signed (executed).</strong> <?= $registration ? 'The notarial registration is recorded.' : 'Next: record the notarial registration from the physical Notarial Register.' ?><?= $archives ? '' : ' The scan is not archived yet.' ?></div>
 <?php elseif ($editBlock !== null): ?>
   <div class="alert alert--info"><?= icon('lock') ?> <?= e($editBlock) ?></div>
 <?php endif; ?>
@@ -130,7 +132,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="panel">
       <div class="panel__head"><h2>Printing and signing</h2>
         <span class="cluster">
-          <?php if ($printBlock === null): ?><a class="btn btn--sm btn--primary" href="<?= e(url('documents/print.php?id=' . $id)) ?>"><?= icon('file') ?> Print this version</a><?php endif; ?>
+          <?php if ($printBlock === null && can($user, 'document.print')): ?><a class="btn btn--sm btn--primary" href="<?= e(url('documents/print.php?id=' . $id)) ?>"><?= icon('file') ?> Print this version</a><?php endif; ?>
           <a class="btn btn--sm btn--secondary" href="<?= e(url('documents/signing.php?id=' . $id)) ?>">Signatories and signing</a>
         </span></div>
       <div class="panel__body">
@@ -147,10 +149,25 @@ require __DIR__ . '/../includes/header.php';
     </div>
     <?php endif; ?>
 
+    <?php if ($status === 'signed_executed' || $archives): ?>
+    <div class="panel">
+      <div class="panel__head"><h2>Archive</h2>
+        <?php $activeArch = null; foreach ($archives as $ar) { if ($ar['archive_status'] === 'active') { $activeArch = $ar; break; } } ?>
+        <?php if (!$activeArch && $status === 'signed_executed' && can($user, 'archive.manage')): ?><a class="btn btn--sm btn--primary" href="<?= e(url('archive/link.php?doc=' . $id)) ?>">Archive from a scan</a><?php endif; ?></div>
+      <div class="panel__body">
+        <?php if (!$archives): ?><p class="muted mb-0">Not archived yet. Upload the scan, then link its pages to this document.</p>
+        <?php else: foreach ($archives as $ar): ?>
+          <div class="mb-2"><a class="semibold" href="<?= e(url('archive/view.php?id=' . (int)$ar['archived_document_id'])) ?>">Scan #<?= (int)$ar['scanned_file_id'] ?>, pages <?= (int)$ar['page_start'] ?>–<?= (int)$ar['page_end'] ?></a>
+            <?= archive_status_badge($ar['archive_status']) ?> <?= $ar['archive_status'] === 'active' ? archive_verification_badge($ar['verification_status']) : '' ?></div>
+        <?php endforeach; endif; ?>
+      </div>
+    </div>
+    <?php endif; ?>
+
     <?php if ($registration || $status === 'signed_executed'): ?>
     <div class="panel">
       <div class="panel__head"><h2>Notarial registration</h2>
-        <?php if ($regBlock === null): ?><a class="btn btn--sm <?= $registration ? 'btn--secondary' : 'btn--primary' ?>" href="<?= e(url('documents/registration.php?id=' . $id)) ?>"><?= $registration ? 'Correct registration' : 'Record registration' ?></a><?php endif; ?></div>
+        <?php if ($regBlock === null && can($user, 'registration.manage')): ?><a class="btn btn--sm <?= $registration ? 'btn--secondary' : 'btn--primary' ?>" href="<?= e(url('documents/registration.php?id=' . $id)) ?>"><?= $registration ? 'Correct registration' : 'Record registration' ?></a><?php endif; ?></div>
       <div class="panel__body">
         <?php if ($registration): ?>
           <dl class="details">
@@ -191,7 +208,7 @@ require __DIR__ . '/../includes/header.php';
   </div>
 </div>
 
-<?php if ($submitBlock === null): ?>
+<?php if ($submitBlock === null && can($user, 'document.manage')): ?>
 <div class="modal" id="submitModal" role="dialog" aria-modal="true" aria-labelledby="submitTitle" aria-hidden="true"><form class="modal__dialog" method="post" action="<?= e(url('documents/action.php')) ?>">
   <?= csrf_field() ?><input type="hidden" name="action" value="submit"><input type="hidden" name="document_id" value="<?= $id ?>">
   <div class="modal__header"><h2 class="modal__title" id="submitTitle">Submit for review</h2><button type="button" class="modal__close" data-modal-close aria-label="Close">&times;</button></div>
@@ -204,7 +221,7 @@ require __DIR__ . '/../includes/header.php';
   <div class="modal__footer"><button type="button" class="btn btn--secondary" data-modal-close>Not yet</button><button type="submit" class="btn btn--primary">Submit version <?= $latest ? (int)$latest['version_number'] + 1 : 1 ?></button></div>
 </form></div>
 <?php endif; ?>
-<?php if ($cancelBlock === null): ?>
+<?php if ($cancelBlock === null && can($user, 'document.manage')): ?>
 <div class="modal" id="cancelDocModal" role="dialog" aria-modal="true" aria-labelledby="cancelDocTitle" aria-hidden="true"><form class="modal__dialog" method="post" action="<?= e(url('documents/action.php')) ?>">
   <?= csrf_field() ?><input type="hidden" name="action" value="cancel"><input type="hidden" name="document_id" value="<?= $id ?>">
   <div class="modal__header"><h2 class="modal__title" id="cancelDocTitle">Cancel this document?</h2><button type="button" class="modal__close" data-modal-close aria-label="Close">&times;</button></div>

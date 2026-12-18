@@ -195,6 +195,7 @@ function request_lock_open(PDO $pdo, int $requestId): array
 
 function request_create(PDO $pdo, array $data, array $parties, int $userId): int
 {
+    assert_can($pdo, $userId, 'request.manage');
     return in_transaction($pdo, function () use ($pdo, $data, $parties, $userId) {
         $pdo->prepare('INSERT INTO requests (request_type_id, request_date, remarks, request_status, created_by) VALUES (?, ?, ?, ?, ?)')
             ->execute([$data['request_type_id'], $data['request_date'], $data['remarks'], 'open', $userId]);
@@ -209,6 +210,7 @@ function request_create(PDO $pdo, array $data, array $parties, int $userId): int
 
 function request_update_details(PDO $pdo, int $requestId, array $data, int $userId): void
 {
+    assert_can($pdo, $userId, 'request.manage');
     in_transaction($pdo, function () use ($pdo, $requestId, $data, $userId) {
         request_lock_open($pdo, $requestId);
         $pdo->prepare('UPDATE requests SET request_type_id = ?, request_date = ?, remarks = ? WHERE request_id = ?')
@@ -219,6 +221,7 @@ function request_update_details(PDO $pdo, int $requestId, array $data, int $user
 
 function request_add_party(PDO $pdo, int $requestId, int $clientId, ?string $role, int $userId): void
 {
+    assert_can($pdo, $userId, 'request.manage');
     in_transaction($pdo, function () use ($pdo, $requestId, $clientId, $role, $userId) {
         request_lock_open($pdo, $requestId);
         $role = clean_party_role($role);
@@ -236,6 +239,7 @@ function request_add_party(PDO $pdo, int $requestId, int $clientId, ?string $rol
 
 function request_update_party_role(PDO $pdo, int $requestId, int $requestClientId, ?string $role, int $userId): void
 {
+    assert_can($pdo, $userId, 'request.manage');
     in_transaction($pdo, function () use ($pdo, $requestId, $requestClientId, $role, $userId) {
         request_lock_open($pdo, $requestId);
         $role = clean_party_role($role);
@@ -254,6 +258,7 @@ function request_update_party_role(PDO $pdo, int $requestId, int $requestClientI
 /** Take a client off an open request. Not allowed if the client is the only one, or is already a document signatory. */
 function request_remove_party(PDO $pdo, int $requestId, int $requestClientId, int $userId): void
 {
+    assert_can($pdo, $userId, 'request.manage');
     in_transaction($pdo, function () use ($pdo, $requestId, $requestClientId, $userId) {
         request_lock_open($pdo, $requestId);
         $stmt = $pdo->prepare('SELECT client_id FROM request_clients WHERE request_client_id = ? AND request_id = ?');
@@ -296,6 +301,7 @@ function request_completion_blockers(PDO $pdo, int $requestId): array
 
 function request_complete(PDO $pdo, int $requestId, int $userId): void
 {
+    assert_can($pdo, $userId, 'request.manage');
     in_transaction($pdo, function () use ($pdo, $requestId, $userId) {
         request_lock_open($pdo, $requestId);
         $blockers = request_completion_blockers($pdo, $requestId);
@@ -312,6 +318,7 @@ function request_complete(PDO $pdo, int $requestId, int $userId): void
  */
 function request_cancel(PDO $pdo, int $requestId, ?string $reason, int $userId): int
 {
+    assert_can($pdo, $userId, 'request.manage');
     return in_transaction($pdo, function () use ($pdo, $requestId, $reason, $userId) {
         request_lock_open($pdo, $requestId);
         $reason = trim((string)$reason);

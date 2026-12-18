@@ -94,7 +94,7 @@ test(CI, 'create then edit saves to the database (rolled back afterwards)', func
         expect_same(null, $row['contact_number'], 'empty contact stored as NULL');
         expect_same("Line 1\nLine 2", $row['address']);
         expect_same('Dev Staff One', $row['created_by_name']);
-        client_update($pdo, $id, client_validate(['full_name' => 'Test Person Edited', 'contact_number' => '0999'])['data']);
+        client_update($pdo, $id, client_validate(['full_name' => 'Test Person Edited', 'contact_number' => '0999'])['data'], 2);
         $row = client_find($pdo, $id);
         expect_same('Test Person Edited', $row['full_name']);
         expect_same('0999', $row['contact_number']);
@@ -105,12 +105,11 @@ test(CI, 'create then edit saves to the database (rolled back afterwards)', func
     }
     expect_same($before, (int)$pdo->query('SELECT COUNT(*) FROM clients')->fetchColumn(), 'rolled back');
 });
-test(CI, 'the database refuses a client created by a user that does not exist', function () {
-    $pdo = db();
-    $pdo->beginTransaction();
-    $failed = false;
-    try { client_create($pdo, ['full_name' => 'X', 'contact_number' => null, 'address' => null], 999999); }
-    catch (PDOException $e) { $failed = true; }
-    $pdo->rollBack();
-    expect_true($failed, 'foreign key should reject it');
+test(CI, 'the database refuses a client created by a user that does not exist, and the program refuses unknown users too', function () {
+    sandboxed(function (PDO $pdo) {
+        $failed = false;
+        try { $pdo->exec("INSERT INTO clients (full_name, created_by) VALUES ('X', 999999)"); } catch (PDOException $e) { $failed = true; }
+        expect_true($failed, 'foreign key should reject it');
+        expect_true(str_contains(violation(fn() => client_create($pdo, ['full_name' => 'X', 'contact_number' => null, 'address' => null], 999999)), 'Only Office Staff'), 'an unknown user has no permission');
+    });
 });

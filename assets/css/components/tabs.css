@@ -1,0 +1,7 @@
+/* Tabs that switch between lists on one page. <nav class="tabs"><a class="tabs__item is-active">... */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
+.tabs__item { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-bottom: 2px solid transparent; color: #5b6e7c; font-weight: 600; margin-bottom: -1px; }
+.tabs__item:hover { color: var(--teal-dark); text-decoration: none; }
+.tabs__item.is-active { color: var(--teal-dark); border-bottom-color: var(--teal); }
+.tabs__count { padding: 1px 8px; border-radius: 10px; background: #eef2f5; color: #52626f; font-size: 11px; }
+.tabs__item.is-active .tabs__count { background: var(--teal-soft); color: var(--teal-dark); }
